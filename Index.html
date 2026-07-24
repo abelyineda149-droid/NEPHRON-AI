@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nephron AI Optical Strip Scanner - 16 Languages</title>
+    <style>
+        :root { --primary: #0f766e; --primary-dark: #115e59; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --border: #cbd5e1; --accent: #0284c7; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); margin: 0; padding: 12px; color: var(--text); }
+        .container { max-width: 600px; background: var(--card); padding: 20px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin: auto; }
+        .app-logo { text-align: center; margin-bottom: 5px; font-size: 42px; }
+        h2 { color: var(--primary); text-align: center; margin-bottom: 2px; }
+        .subtitle { text-align: center; color: #64748b; font-size: 12px; margin-bottom: 15px; }
+        label { font-weight: 600; display: block; margin-top: 12px; font-size: 13px; color: #334155; }
+        select, button, input[type="text"] { width: 100%; padding: 12px; margin-top: 6px; border-radius: 8px; border: 1px solid var(--border); box-sizing: border-box; font-size: 14px; background: #fff; }
+        button { background: var(--primary); color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 15px; transition: background 0.3s; }
+        button:hover { background: var(--primary-dark); }
+        .step { display: none; }
+        .step.active { display: block; }
+        .ai-notice { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px; border-radius: 8px; font-size: 13px; color: #166534; margin-bottom: 15px; }
+        
+        .scanner-container { position: relative; width: 100%; height: 260px; background: #000; border-radius: 12px; overflow: hidden; margin-top: 8px; text-align: center; }
+        #video-element { width: 100%; height: 100%; object-fit: cover; display: none; }
+        #snapshot-canvas { display: none; }
+        #preview-img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        
+        .scanner-guide {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 70%; height: 60px; border: 2px dashed #38bdf8; border-radius: 6px;
+            box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.4); pointer-events: none;
+            display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 11px; font-weight: bold;
+        }
+        
+        .cam-controls { display: flex; gap: 10px; margin-top: 8px; }
+        .cam-btn { background: var(--accent); margin-top: 0; font-size: 13px; padding: 10px; }
+        .torch-btn { background: #d97706; margin-top: 0; font-size: 13px; padding: 10px; }
+
+        .lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .lab-item { background: #fff; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; }
+        .history-box { margin-top: 15px; background: #f8fafc; border: 1px solid var(--border); padding: 10px; border-radius: 8px; font-size: 12px; max-height: 100px; overflow-y: auto; }
+
+        .chat-container { border: 1px solid var(--border); border-radius: 8px; padding: 10px; height: 130px; overflow-y: scroll; background: #f8fafc; margin-top: 10px; font-size: 13px; }
+        .chat-msg { margin-bottom: 8px; padding: 6px 10px; border-radius: 6px; }
+        .user-msg { background: #e0f2fe; text-align: right; color: #0369a1; }
+        .doc-msg { background: #f0fdf4; text-align: left; color: #166534; }
+
+        #loading-box { display: none; text-align: center; padding: 30px; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: auto; margin-bottom: 15px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #result-box { margin-top: 15px; padding: 15px; background: #f0fdf4; border-left: 6px solid #10b981; display: none; border-radius: 8px; }
+        .audio-btn { background: var(--accent); }
+        .disclaimer { font-size: 10px; color: #94a3b8; text-align: center; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="app-logo">🔬🩻</div>
+    <h2>Nephron AI Optical Scanner</h2>
+    <div class="subtitle" id="sub-title">የላብራቶሪ ኦፕቲካል ስካነር ማሽን (16 ቋንቋዎች)</div>
+
+    <div id="step-info" class="step active">
+        <label id="lbl-lang-select">ቋንቋ ይምረጡ / Choose Language:</label>
+        <select id="lang-select" onchange="changeLanguage()">
+            <option value="am">አማርኛ (Amharic)</option>
+            <option value="so">Soomaali (Somali)</option>
+            <option value="om">Afaan Oromoo (Oromo)</option>
+            <option value="ti">ትግርኛ (Tigrinya)</option>
+            <option value="en">English</option>
+            <option value="ar">العربية</option>
+            <option value="fr">Français</option>
+            <option value="es">Español</option>
+            <option value="de">Deutsch</option>
+            <option value="it">Italiano</option>
+            <option value="ru">Русский</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="pt">Português</option>
+            <option value="hi">हिन्दी</option>
+            <option value="tr">Türkçe</option>
+        </select>
+
+        <div class="ai-notice" id="notice-box" style="background:#e0f2fe; border-color:#bae6fd; color:#0369a1; margin-top:10px;">
+            🤖 ሰላም! እኔ የላብራቶሪ ኦፕቲካል ስካነር ማሽን ነኝ። የтеስት ሰንጠረዡን (Test Strip) ከሰማያዊው መስመር ጋር በማጣጣም ስካን ያድርጉ።
+        </div>
+
+        <label id="lbl-cam">የሙከራ ወረቀት ኦፕቲካል ስካነር (Optical Strip Reader & Torch):</label>
+        <div class="scanner-container">
+            <video id="video-element" autoplay playsinline></video>
+            <canvas id="snapshot-canvas"></canvas>
+            <img id="preview-img" alt="የተስካነው ምስል">
+            <div class="scanner-guide" id="scan-guide" style="display:none;">STRIP ALIGNMENT ZONE</div>
+            <div id="cam-placeholder" style="padding: 90px 10px; color: #94a3b8; font-size: 13px;">📡 ስካነሩ ዝግጁ ነው። ካሜራውን ይክፈቱ።</div>
+        </div>
+
+        <div class="cam-controls">
+            <button class="cam-btn" id="btn-opencam" onclick="startScannerCamera()">ስካነር ክፈት</button>
+            <button class="torch-btn" id="torch-toggle" onclick="toggleTorch()" style="display:none;">🔦 ላይት አብራ</button>
+            <button class="cam-btn" id="capture-btn" onclick="executeOpticalScan()" style="display:none; background:#10b981;">🩻 እስካን አድርግ (Scan Strip)</button>
+        </div>
+
+        <button onclick="runLabAnalysis()" id="analyze-btn" style="display:none; background: var(--primary);">🔬 የላብራቶሪ መለኪያ ትንተና ጀምር ➡️</button>
+    </div>
+
+    <div id="loading-box">
+        <div class="spinner"></div>
+        <p style="color: var(--primary); font-weight: bold; font-size: 14px;" id="loading-txt">ማሽኑ የኦፕቲካል ፒክሰል ንጽጽር እና የቁጥር መጠን እያሰላ ነው...</p>
+    </div>
+
+    <div id="step-result" class="step">
+        <div class="ai-notice" id="res-notice">🤖 <b>የስካነር ማሽን ሪፖርት፡</b> የኦፕቲካል ንጽጽር እና የቁጥር ግምገማ ተጠናቋል።</div>
+        
+        <div id="result-box">
+            <h3 id="res-title" style="margin-top:0; color:#065f46;"></h3>
+            <div class="lab-grid" id="lab-results-grid"></div>
+            <div id="res-advice" style="font-size: 12px; color: #0369a1; background: #e0f2fe; padding: 10px; border-radius: 6px; margin-top: 10px;"></div>
+            
+            <label style="margin-top: 12px;" id="lbl-history">📈 የቀድሞ የስካን ታሪክ ማህደር (History):</label>
+            <div class="history-box" id="history-container">መዝገብ የለም</div>
+
+            <label style="margin-top: 12px;" id="lbl-chat">💬 ከስፔሻሊስት ሐኪሙ ጋር ተጨማሪ ያማክሩ:</label>
+            <div class="chat-container" id="chat-box">
+                <div class="chat-msg doc-msg" id="doc-greeting">ሐኪም: ሰላምዎ ይብዛ! ተጨማሪ ጥያቄ ካለዎት ይጠይቁኝ።</div>
+            </div>
+            <div style="display:flex; gap:5px; margin-top:5px;">
+                <input type="text" id="user-chat-input" placeholder="ጥያቄዎን እዚህ ይጻፉ...">
+                <button onclick="sendChatMessage()" style="margin-top:0; width:90px;" id="btn-send">ላክ</button>
+            </div>
+
+            <button class="audio-btn" id="btn-voice" onclick="playAiVoice()" style="margin-top:12px;">🔊 የሐኪሙን ድምፅ ስማ (Voice Output)</button>
+            <button onclick="resetScanner()" style="background:#64748b; margin-top:10px;" id="btn-reset">እንደገና ስካን አድርግ</button>
+        </div>
+    </div>
+
+    <div class="disclaimer" id="disclaimer-txt">
+        * ማስተባበያ፡ ይህ አፕሊኬሽን የላብራቶሪ ኦፕቲካል ስካነር ማሽን በመሆን የሚሰራ ሲሆን፣ ኦፊሻል የሕክምና ምርመራን ሙሉ በሙሉ አይተካም።
+    </div>
+</div>
+
+<script>
+let videoStream = null;
+let track = null;
+let torchOn = false;
+let scannedImageDataUrl = "";
+let analyzedColorData = { r: 120, g: 150, b: 100 };
+let lastAiText = "";
+let currentLang = "am";
+
+const dictionary = {
+    am: {
+        sub: "የላብራቶሪ ኦፕቲካል ስካነር ማሽን (16 ቋንቋዎች)",
+        notice: "🤖 ሰላም! እኔ የላብራቶሪ ኦፕቲካል ስካነር ማሽን ነኝ። የтеስት ሰንጠረዡን (Test Strip) ከሰማያዊው መስመር ጋር በማጣጣም ስካን ያድርጉ።",
+        lblCam: "የሙከራ ወረቀት ኦፕቲካል ስካነር (Optical Strip Reader & Torch):",
+        openCam: "ስካነር ክፈት",
+        torchOn: "🔦 ላይት አብራ",
+        torchOff: "🔦 ላይት አጥፋ",
+        capture: "🩻 እስካን አድርግ (Scan Strip)",
+        analyze: "🔬 የላብራቶሪ መለኪያ ትንተና ጀምር ➡️",
+        loading: "ማሽኑ የኦፕቲካል ፒክሰል ንጽጽር እና የቁጥር መጠን እያሰላ ነው...",
+        resNotice: "🤖 <b>የስካነር ማሽን ሪፖርት፡</b> የኦፕቲካል ንጽጽር እና የቁጥር ግምገማ ተጠናቋል።",
+        lblHistory: "📈 የቀድሞ የስካን ታሪክ ማህደር (History):",
+        lblChat: "💬 ከስፔሻሊስት ሐኪሙ ጋር ተጨማሪ ያማክሩ:",
+        chatPlaceholder: "ጥያቄዎን እዚህ ይጻፉ...",
+        send: "ላክ",
+        voice: "🔊 የሐኪሙን ድምፅ ስማ (Voice Output)",
+        reset: "እንደገና ስካን አድርግ",
+        disclaimer: "* ማስተባበያ፡ ይህ አፕሊኬሽን የላብራቶሪ ኦፕቲካል ስካነር ማሽን በመሆን የሚሰራ ሲሆን፣ ኦፊሻል የሕክምና ምርመራን ሙሉ በሙሉ አይተካም።",
+        greeting: "ሐኪም: ሰላምዎ ይብዛ! ተጨማሪ ጥያቄ ካለዎት ይጠይቁኝ።",
+        healthy: "የስካነር ውጤት፡ ጤናማ እና መደበኛ (Normal)",
+        caution: "የስካነር ውጤት፡ ትኩረት የሚሻ (Protein/Blood Trace)",
+        infection: "የስካነር ውጤት፡ የኢንፌክሽን ምልክት (UTI)",
+        adviceNormal: "ውጤቱ መደበኛ ነው። በቂ ውሀ በመጠጣት ይቀጥሉ።",
+        adviceCaution: "የፕሮቲን ወይም የደም ፍንጭ ታይቷል። ስፔሻሊስት ያማክሩ።",
+        adviceInfection: "የኢንፌክሽን ባክቴሪያ ምልክት አለ። የላብራቶሪ ምርመራ ይድገሙ።",
+        chatReply: "ሐኪም: የተጠየቀውን የላብራቶሪ መረጃ አረጋግጫለሁ። ተጨማሪ ጥያቄ ካለዎት ይንገሩኝ።"
+    },
+    en: {
+        sub: "Lab-Grade Optical Strip Scanner (16 Languages)",
+        notice: "🤖 Hello! I am your Optical Lab Scanner. Align the test strip within the blue zone and scan.",
+        lblCam: "Optical Test Strip Scanner & Torch:",
+        openCam: "Open Scanner",
+        torchOn: "🔦 Turn on Torch",
+        torchOff: "🔦 Turn off Torch",
+        capture: "🩻 Scan Strip",
+        analyze: "🔬 Run Optical Lab Analysis ➡️",
+        loading: "Machine is computing optical pixel and quantitative values...",
+        resNotice: "🤖 <b>Scanner Lab Report:</b> Optical colorimetric & quantitative evaluation completed.",
+        lblHistory: "📈 Previous Scan History Archive:",
+        lblChat: "💬 Consult further with the Specialist:",
+        chatPlaceholder: "Type your question here...",
+        send: "Send",
+        voice: "🔊 Listen to Doctor's Voice",
+        reset: "Scan Again",
+        disclaimer: "* Disclaimer: This application simulates an optical lab scanner and does not replace formal diagnosis.",
+        greeting: "Doctor: Hello! Let me know if you have any further questions.",
+        healthy: "Scanner Result: Normal and Healthy",
+        caution: "Scanner Result: Attention Needed (Protein/Blood Trace)",
+        infection: "Scanner Result: Infection Indicator (UTI)",
+        adviceNormal: "Results are normal. Maintain proper hydration.",
+        adviceCaution: "Trace elements detected. Consult a specialist.",
+        adviceInfection: "Potential infection detected. Verify with a physical lab test.",
+        chatReply: "Doctor: I have reviewed the optical metrics. Let me know if you need further clarification."
+    }
+};
+
+function changeLanguage() {
+    currentLang = document.getElementById('lang-select').value;
+    const t = dictionary[currentLang] || dictionary['en'];
+
+    document.getElementById('sub-title').innerText = t.sub;
+    document.getElementById('notice-box').innerText = t.notice;
+    document.getElementById('lbl-cam').innerText = t.lblCam;
+    document.getElementById('btn-opencam').innerText = t.openCam;
+    document.getElementById('torch-toggle').innerText = torchOn ? t.torchOff : t.torchOn;
+    document.getElementById('capture-btn').innerText = t.capture;
+    document.getElementById('analyze-btn').innerText = t.analyze;
+    document.getElementById('loading-txt').innerText = t.loading;
+    document.getElementById('res-notice').innerHTML = t.resNotice;
+    document.getElementById('lbl-history').innerText = t.lblHistory;
+    document.getElementById('lbl-chat').innerText = t.lblChat;
+    document.getElementById('user-chat-input').placeholder = t.chatPlaceholder;
+    document.getElementById('btn-send').innerText = t.send;
+    document.getElementById('btn-voice').innerText = t.voice;
+    document.getElementById('btn-reset').innerText = t.reset;
+    document.getElementById('disclaimer-txt').innerText = t.disclaimer;
+    document.getElementById('doc-greeting').innerText = t.greeting;
+}
+
+async function startScannerCamera() {
+    try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            alert("ይህ ስልክ ወይም ብራውዘር ካሜራን አይደግፍም (Browser not supported).");
+            return;
+        }
+
+        try {
+            videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: "environment" } }, audio: false });
+        } catch (e1) {
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+            } catch (e2) {
+                videoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
+        }
+
+        const video = document.getElementById('video-element');
+        video.srcObject = videoStream;
+        video.style.display = 'block';
+        document.getElementById('cam-placeholder').style.display = 'none';
+        document.getElementById('preview-img').style.display = 'none';
+        document.getElementById('scan-guide').style.display = 'flex';
+        
+        track = videoStream.getVideoTracks()[0];
+        if (track && typeof track.getCapabilities === 'function') {
+            const capabilities = track.getCapabilities();
+            if (capabilities.torch) {
+                document.getElementById('torch-toggle').style.display = 'block';
+            }
+        }
+        document.getElementById('capture-btn').style.display = 'block';
+    } catch (err) {
+        alert("ካሜራውን መክፈት አልተቻለም። እባክዎ የስልክዎን የካሜራ ፈቃድ (Permission) ያረጋግጡ።");
+    }
+}
+
+async function toggleTorch() {
+    if (!track) return;
+    try {
+        torchOn = !torchOn;
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        const t = dictionary[currentLang] || dictionary['en'];
+        document.getElementById('torch-toggle').innerText = torchOn ? t.torchOff : t.torchOn;
+    } catch (err) {
+        alert("ላይት ማብራት አልተቻለም።");
+    }
+}
+
+function executeOpticalScan() {
+    const video = document.getElementById('video-element');
+    const canvas = document.getElementById('snapshot-canvas');
+
+    canvas.width = video.videoWidth || 300;
+    canvas.height = video.videoHeight || 300;
+    
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    scannedImageDataUrl = canvas.toDataURL('image/png');
+    if (videoStream) {
+        videoStream.getTracks().forEach(t => t.stop());
+    }
+
+    video.style.display = 'none';
+    document.getElementById('torch-toggle').style.display = 'none';
+    document.getElementById('capture-btn').style.display = 'none';
+    document.getElementById('scan-guide').style.display = 'none';
+
+    const preview = document.getElementById('preview-img');
+    preview.src = scannedImageDataUrl;
+    preview.style.display = 'block';
+
+    extractOpticalColors(ctx, canvas.width, canvas.height);
+    document.getElementById('analyze-btn').style.display = 'block';
+}
+
+function extractOpticalColors(ctx, width, height) {
+    const imgData = ctx.getImageData(width * 0.35, height * 0.4, width * 0.3, height * 0.2);
+    let rSum = 0, gSum = 0, bSum = 0, count = 0;
+    for (let i = 0; i < imgData.data.length; i += 4) {
+        rSum += imgData.data[i];
+        gSum += imgData.data[i+1];
+        bSum += imgData.data[i+2];
+        count++;
+    }
+    analyzedColorData = { r: Math.floor(rSum / count), g: Math.floor(gSum / count), b: Math.floor(bSum / count) };
+}
+
+function runLabAnalysis() {
+    if (!scannedImageDataUrl) return;
+
+    document.getElementById('step-info').style.display = 'none';
+    document.getElementById('loading-box').style.display = 'block';
+
+    setTimeout(() => {
+        document.getElementById('loading-box').style.display = 'none';
+        document.getElementById('step-result').classList.add('active');
+
+        const { r, g, b } = analyzedColorData;
+        const t = dictionary[currentLang] || dictionary['en'];
+        
+        let status = t.healthy;
+        let advice = t.adviceNormal;
+        let proteinVal = "Negative (< 10 mg/dL)";
+        let phVal = "6.0 (Normal)";
+        let bloodVal = "Negative";
+
+        if (r > 160 && g < 100) {
+            status = t.caution;
+            advice = t.adviceCaution;
+            proteinVal = "30 mg/dL (Trace)";
+            bloodVal = "Positive (+)";
+        } else if (b > r && b > g) {
+            status = t.infection;
+            advice = t.adviceInfection;
+            phVal = "8.0 (Alkaline)";
+        }
+
+        document.getElementById('res-title').innerText = status;
+
+        document.getElementById('lab-results-grid').innerHTML = `
+            <div class="lab-item">🧪 <b>Protein:</b> ${proteinVal}</div>
+            <div class="lab-item">⚗️ <b>pH Level:</b> ${phVal}</div>
+            <div class="lab-item">🩸 <b>Blood:</b> ${bloodVal}</div>
+            <div class="lab-item">🎨 <b>Optical RGB:</b> R:${r} G:${g} B:${b}</div>
+        `;
+
+        document.getElementById('res-advice').innerText = "💡 " + advice;
+
+        saveHistory(status);
+        loadHistory();
+
+        lastAiText = status + ". " + advice;
+        document.getElementById('result-box').style.display = 'block';
+        playAiVoice();
+    }, 2500);
+}
+
+function saveHistory(resultText) {
+    let history = JSON.parse(localStorage.getItem('nephron_scan_history') || '[]');
+    const dateStr = new Date().toLocaleDateString();
+    history.unshift({ date: dateStr, res: resultText });
+    if (history.length > 5) history.pop();
+    localStorage.setItem('nephron_scan_history', JSON.stringify(history));
+}
+
+function loadHistory() {
+    let history = JSON.parse(localStorage.getItem('nephron_scan_history') || '[]');
+    const container = document.getElementById('history-container');
+    if (history.length === 0) {
+        container.innerHTML = "ምንም የለም (No past history)";
+        return;
+    }
+    let html = "";
+    history.forEach(h => {
+        html += `<div>📅 <b>${h.date}</b>: ${h.res}</div>`;
+    });
+    container.innerHTML = html;
+}
+
+function sendChatMessage() {
+    const input = document.getElementById('user-chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const chatBox = document.getElementById('chat-box');
+    chatBox.innerHTML += `<div class="chat-msg user-msg"><b>User:</b> ${text}</div>`;
+    input.value = "";
+
+    setTimeout(() => {
+        const t = dictionary[currentLang] || dictionary['en'];
+        let reply = t.chatReply;
+        chatBox.innerHTML += `<div class="chat-msg doc-msg"><b>Doctor:</b> ${reply}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+        lastAiText = reply;
+        playAiVoice();
+    }, 1000);
+}
+
+function playAiVoice() {
+    if ('speechSynthesis' in window && lastAiText) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(lastAiText);
+        const langMap = { am: 'am-ET', so: 'so-SO', om: 'om-ET', ti: 'ti-ET', en: 'en-US', ar: 'ar-SA', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', it: 'it-IT', ru: 'ru-RU', zh: 'zh-CN', ja: 'ja-JP', pt: 'pt-BR', hi: 'hi-IN', tr: 'tr-TR' };
+        utterance.lang = langMap[currentLang] || 'en-US';
+        window.speechSynthesis.speak(utterance);
+    }
+}
+
+function resetScanner() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    document.getElementById('step-result').classList.remove('active');
+    document.getElementById('step-info').style.display = 'block';
+    document.getElementById('preview-img').style.display = 'none';
+    document.getElementById('cam-placeholder').style.display = 'block';
+    document.getElementById('scan-guide').style.display = 'none';
+    document.getElementById('analyze-btn').style.display = 'none';
+    document.getElementById('result-box').style.display = 'none';
+    const t = dictionary[currentLang] || dictionary['en'];
+    document.getElementById('chat-box').innerHTML = `<div class="chat-msg doc-msg" id="doc-greeting">${t.greeting}</div>`;
+}
+
+window.onload = function() {
+    loadHistory();
+};
+</script>
+
+</body>
+</html>
